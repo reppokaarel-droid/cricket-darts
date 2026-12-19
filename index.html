@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cricket Darts 3 Players</title>
+<title>Cricket Darts</title>
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--text:#1d1d1b;--mute:#6b6b66;--line:#d8d4c8;--on:#1f7a4d;--ink:#fff;--accent:#b4452c;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -38,11 +38,16 @@ h1{font-size:20px;text-align:center;margin:4px 0 10px}
 .st.closed{color:var(--on);font-weight:700}
 .st.pts{color:var(--accent);font-weight:700}
 button.reset{display:block;margin:14px auto 0;padding:10px 22px;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.mode{display:flex;justify-content:center;margin:0 0 10px}
+.mode button{min-width:110px;min-height:40px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.mode button:first-child{border-radius:8px 0 0 8px}.mode button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.mode button.sel{background:var(--on);border-color:var(--on);color:var(--ink)}
 p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 </style>
 </head>
 <body>
-<h1>Cricket Darts: 3 Players</h1>
+<h1 id="title">Cricket Darts: 3 Players</h1>
+<div class="mode" id="mode"><button data-pl="2">2 players</button><button data-pl="3">3 players</button></div>
 <div id="app"></div>
 <p class="note">Tap a box for one hit. Three hits closes a number. Extra hits score the number's value while at least one opponent is still open. Points stay locked in.</p>
 <button class="reset" id="reset">New game</button>
@@ -51,7 +56,10 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 var NUMS=[20,19,18,17,16,15,25];
 var LABEL={20:"20",19:"19",18:"18",17:"17",16:"16",15:"15",25:"Bull"};
 var N=10,P=3;
-var hits,sc,names=["","",""];
+try{if(localStorage.getItem('cricketP')==='2'){P=2;}}catch(e){}
+var hits,sc,names;
+function blankNames(){names=[];for(var p=0;p<P;p++){names[p]="";}}
+blankNames();
 function fresh(){hits=[];sc=[];for(var p=0;p<P;p++){hits[p]={};sc[p]={};for(var i=0;i<NUMS.length;i++){hits[p][NUMS[i]]=0;sc[p][NUMS[i]]=[];}}}
 fresh();
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
@@ -59,8 +67,8 @@ function nm(p){return names[p]||('P'+(p+1));}
 function pts(p,n){var a=sc[p][n],c=0;for(var k=0;k<a.length;k++){if(a[k]){c++;}}return c*n;}
 function total(p){var t=0;for(var i=0;i<NUMS.length;i++){t+=pts(p,NUMS[i]);}return t;}
 function oppOpen(p,n){for(var q=0;q<P;q++){if(q!==p&&hits[q][n]<3){return true;}}return false;}
-function save(){try{localStorage.setItem('cricket3',JSON.stringify({h:hits,s:sc,n:names}));}catch(e){}}
-function load(){try{var d=JSON.parse(localStorage.getItem('cricket3')||'null');if(d&&d.h&&d.s&&d.n&&d.h.length===P){hits=d.h;sc=d.s;names=d.n;}}catch(e){}}
+function save(){try{localStorage.setItem('cricket'+P,JSON.stringify({h:hits,s:sc,n:names}));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem('cricket'+P)||'null');if(d&&d.h&&d.s&&d.n&&d.h.length===P){hits=d.h;sc=d.s;names=d.n;}}catch(e){}}
 function row(p,n){
 var h=hits[p][n],s='<div class="row"><div class="nm" data-nm="'+p+'">'+esc(nm(p))+'</div><div class="boxes">';
 for(var k=0;k<N;k++){s+='<button class="b'+(k<h?' on':'')+'" data-p="'+p+'" data-n="'+n+'" data-k="'+k+'" aria-label="hit"></button>';}
@@ -70,6 +78,8 @@ return s+'</div><div class="'+cls+'">'+txt+'</div></div>';
 }
 function render(){
 save();
+document.getElementById('title').textContent='Cricket Darts: '+P+' Players';
+var mb=document.querySelectorAll('#mode button');for(var m=0;m<mb.length;m++){mb[m].className=(mb[m].getAttribute('data-pl')==P)?'sel':'';}
 var t=[],mx=0,p,i;
 for(p=0;p<P;p++){t[p]=total(p);if(t[p]>mx){mx=t[p];}}
 var h='<div class="top">';
@@ -95,6 +105,11 @@ if(d!==null&&d!==undefined){
 var p=parseInt(d,10);names[p]=e.target.value;save();
 var els=app.querySelectorAll('[data-nm="'+p+'"]');for(var i=0;i<els.length;i++){els[i].textContent=nm(p);}
 }
+});
+document.getElementById('mode').addEventListener('click',function(e){
+var v=e.target.getAttribute&&e.target.getAttribute('data-pl');if(!v)return;v=parseInt(v,10);if(v===P)return;
+save();P=v;try{localStorage.setItem('cricketP',String(P));}catch(err){}
+fresh();blankNames();load();render();
 });
 document.getElementById('reset').addEventListener('click',function(){fresh();render();});
 load();render();
