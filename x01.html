@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#171716">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Darts">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>301 Darts</title>
+<style>
+:root{--c0:#1f7a4d;--c1:#2f62b0;--c2:#c06a12;--c3:#7b4bb0;--bg:#f6f4ef;--card:#fff;--text:#1d1d1b;--mute:#6b6b66;--line:#d8d4c8;--ink:#fff;--bust:#b4452c;
+--t0:#e4f1ea;--t1:#e3ebf7;--t2:#f8ecdf;--t3:#efe8f6;
+padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c0:#3fb97b;--c1:#6f9fe6;--c2:#eda04f;--c3:#b48be6;--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--ink:#141412;--bust:#e1735a;--t0:#1f3529;--t1:#1f2b40;--t2:#3b2d1b;--t3:#2f2541;color-scheme:dark}}
+:root[data-theme="dark"]{--c0:#3fb97b;--c1:#6f9fe6;--c2:#eda04f;--c3:#b48be6;--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--ink:#141412;--bust:#e1735a;--t0:#1f3529;--t1:#1f2b40;--t2:#3b2d1b;--t3:#2f2541;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:1000px;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px))}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nav,.seg{display:flex;justify-content:center}
+.nav{margin:0 0 8px}
+.nav a,.seg button{min-height:40px;padding:0 18px;display:flex;align-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}
+.nav a:first-child,.seg button:first-child{border-radius:8px 0 0 8px}
+.nav a:last-child,.seg button:last-child{border-radius:0 8px 8px 0}
+.nav a+a,.seg button+button{border-left:0}
+.nav a.sel,.seg button.sel{background:var(--c0);border-color:var(--c0);color:var(--ink)}
+.set{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+.set label{display:flex;align-items:center;gap:6px}
+.set .seg button{min-height:36px;padding:0 12px;font-size:14px}
+.cards{display:grid;gap:8px;margin:0 0 10px}
+.card{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--pc);border-radius:12px;padding:6px 8px 8px;text-align:center;position:relative}
+.card.on{border-color:var(--pc);background:var(--pt)}
+.card input{width:100%;font-size:17px;font-weight:700;text-align:center;border:0;background:transparent;color:var(--text);padding:2px 0}
+.card .rem{font-size:clamp(48px,11vw,104px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.card.on .rem{color:var(--pc)}
+.card .sub{font-size:13px;color:var(--mute);margin-top:4px}
+.card .tag{position:absolute;top:6px;right:8px;font-size:12px;font-weight:700;color:var(--pc)}
+.card .tag.bust{color:var(--bust)}
+.card .out{font-size:12px;color:var(--mute)}
+.turn{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px;flex-wrap:wrap}
+.turn .who{font-weight:800;font-size:18px;color:var(--pc)}
+.darts{display:flex;gap:6px}
+.dart{width:64px;height:44px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.dart.f{border-style:solid;border-color:var(--pc)}
+.turn .tt{font-size:22px;font-weight:800;margin-left:auto}
+.turn .co{width:100%;font-size:15px;color:var(--mute)}
+.turn .co b{color:var(--text)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pad button{min-height:54px;font-size:22px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.pad button:disabled{opacity:.35;cursor:default}
+.pad .mod{font-size:17px}
+.pad .mod.sel{background:var(--pc);border-color:var(--pc);color:var(--ink)}
+.pad .wide2{grid-column:span 2}
+.pad .next{font-size:17px}
+.tot{display:flex;gap:6px;margin:8px 0 0}
+.tot input{flex:1;font-size:18px;padding:0 12px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.tot button{min-width:130px;min-height:48px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.win{background:var(--pc);color:var(--ink);border-radius:12px;padding:14px;margin:0 0 10px;text-align:center}
+.win b{display:block;font-size:30px}
+.win button{margin-top:10px;min-height:46px;padding:0 22px;font-size:16px;font-weight:700;border-radius:8px;border:0;background:var(--ink);color:var(--text)}
+.bar{display:flex;gap:8px;margin-top:10px}
+.bar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.bar button:disabled{opacity:.4;cursor:default}
+p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+</style>
+</head>
+<body>
+<nav class="nav"><a href="./">Cricket</a><a href="x01.html" class="sel">301</a></nav>
+<div class="set" id="set"></div>
+<div id="app"></div>
+<div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
+<p class="note">Tap Single, Double or Treble, then the number, once per dart. Or type a turn's total and tap Add total. Going below zero is a bust: the turn doesn't count. With Double out, you must finish on a double (Bull counts as a double).</p>
+<script>
+(function(){
+var NAMES=['Player 1','Player 2','Player 3','Player 4'];
+var IMPOSSIBLE={163:1,166:1,169:1,172:1,173:1,175:1,176:1,178:1,179:1};
+var S,hist=[],mod=1;
+
+function blank(set,keep){
+  var pl=[],p;
+  for(p=0;p<set.P;p++){pl[p]={name:keep&&keep[p]?keep[p].name:'',legs:keep&&keep[p]?keep[p].legs:0,rem:set.start,inn:!set.din,darts:0,turns:[],last:null};}
+  return {set:set,pl:pl,cur:0,first:0,turn:[],win:-1};
+}
+function fresh(){S=blank({P:3,start:301,din:false,dout:false});}
+fresh();
+function save(){try{localStorage.setItem('x01',JSON.stringify({S:S,u:hist}));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem('x01')||'null');if(d&&d.S&&d.S.pl){S=d.S;hist=d.u||[];}}catch(e){}}
+function push(){hist.push(JSON.stringify(S));if(hist.length>400){hist.shift();}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function nm(p){return S.pl[p].name||NAMES[p];}
+function label(d){if(d.t){return String(d.v);}if(d.n===0){return '0';}if(d.n===25){return d.m===2?'Bull':'25';}return (d.m===3?'T':d.m===2?'D':'')+d.n;}
+function scored(){var s=0;for(var i=0;i<S.turn.length;i++){s+=S.turn[i].c;}return s;}
+
+// Checkout hints for Double out: fewest darts, preferring the usual targets.
+var ANY=[],DBL=[],i;
+for(i=20;i>=10;i--){ANY.push({m:3,n:i});}
+ANY.push({m:2,n:25},{m:1,n:25});
+for(i=20;i>=1;i--){ANY.push({m:1,n:i});}
+for(i=9;i>=1;i--){ANY.push({m:3,n:i});}
+for(i=20;i>=1;i--){ANY.push({m:2,n:i});}
+var DPREF=[20,16,18,12,10,8,19,17,14,15,13,11,9,7,6,5,4,3,2,1,25];
+for(i=0;i<DPREF.length;i++){DBL.push({m:2,n:DPREF[i]});}
+function val(d){return d.m*d.n;}
+function checkout(rem,left){
+  if(rem>170||rem<2){return null;}
+  var a,b,c;
+  for(a=0;a<DBL.length;a++){if(val(DBL[a])===rem){return [DBL[a]];}}
+  if(left<2){return null;}
+  for(a=0;a<ANY.length;a++){for(b=0;b<DBL.length;b++){if(val(ANY[a])+val(DBL[b])===rem){return [ANY[a],DBL[b]];}}}
+  if(left<3){return null;}
+  for(a=0;a<ANY.length;a++){for(b=0;b<ANY.length;b++){var r=rem-val(ANY[a])-val(ANY[b]);if(r<2){continue;}for(c=0;c<DBL.length;c++){if(val(DBL[c])===r){return [ANY[a],ANY[b],DBL[c]];}}}}
+  return null;
+}
+
+function endTurn(bust){
+  var p=S.pl[S.cur],sc=bust?0:scored(),darts=S.turn.length;
+  if(S.turn.length&&S.turn[0].t){darts=3;}
+  if(bust){p.rem=p.turnStart;p.inn=p.innStart;}
+  p.darts+=Math.max(darts,1);
+  p.turns.push({s:sc,b:bust});
+  p.last={s:sc,b:bust};
+  S.turn=[];delete p.turnStart;delete p.innStart;
+  if(S.win<0){S.cur=(S.cur+1)%S.set.P;}
+}
+function begin(){var p=S.pl[S.cur];if(!S.turn.length){p.turnStart=p.rem;p.innStart=p.inn;}}
+
+function throwDart(m,n){
+  if(S.win>=0){return;}
+  push();begin();
+  var p=S.pl[S.cur],v=m*n,c=v,dbl=(m===2);
+  if(!p.inn){if(dbl){p.inn=true;}else{c=0;}}
+  var nr=p.rem-c;
+  S.turn.push({m:m,n:n,c:c});
+  if(nr<0||(S.set.dout&&nr===1)||(nr===0&&S.set.dout&&!dbl)){endTurn(true);}
+  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;endTurn(false);}else if(S.turn.length===3){endTurn(false);}}
+  mod=1;render();
+}
+function addTotal(){
+  var el=document.getElementById('tv'),v=parseInt(el.value,10);
+  if(S.win>=0){return;}
+  if(isNaN(v)||v<0||v>180||IMPOSSIBLE[v]){el.value='';el.placeholder='That total is not possible (0 to 180)';return;}
+  if(S.turn.length){el.placeholder='Finish the darts already started, or tap Next';el.value='';return;}
+  push();begin();
+  var p=S.pl[S.cur];
+  if(!p.inn){if(v>0){p.inn=true;}}
+  var nr=p.rem-v;
+  S.turn.push({t:1,v:v,c:v});
+  if(nr<0||(S.set.dout&&nr===1)){endTurn(true);}
+  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;}endTurn(false);}
+  el.value='';el.placeholder='Turn total, e.g. 60';render();
+}
+function nextPlayer(){if(S.win>=0){return;}push();begin();endTurn(false);render();}
+
+function settings(){
+  var s=S.set,h='';
+  function seg(key,opts){var x='<span class="seg">';for(var k=0;k<opts.length;k++){x+='<button data-k="'+key+'" data-v="'+opts[k][0]+'"'+(String(s[key])===String(opts[k][0])?' class="sel"':'')+'>'+opts[k][1]+'</button>';}return x+'</span>';}
+  h+='<label>Players '+seg('P',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])+'</label>';
+  h+='<label>Start '+seg('start',[[301,'301'],[501,'501']])+'</label>';
+  h+='<label>Double in '+seg('din',[[false,'Off'],[true,'On']])+'</label>';
+  h+='<label>Double out '+seg('dout',[[false,'Off'],[true,'On']])+'</label>';
+  document.getElementById('set').innerHTML=h;
+}
+
+function render(){
+  save();settings();
+  var P=S.set.P,cur=S.win>=0?S.win:S.cur,h='',p,k;
+  document.title=S.set.start+' Darts';
+  document.querySelector('.nav a.sel').textContent=S.set.start;
+  var style=function(q){return 'style="--pc:var(--c'+q+');--pt:var(--t'+q+')"';};
+  if(S.win>=0){h+='<div class="win" '+style(S.win)+'><b>'+esc(nm(S.win))+' wins the leg!</b>Finished in '+S.pl[S.win].darts+' darts. <br><button id="leg">Next leg</button></div>';}
+  h+='<div class="cards" style="grid-template-columns:repeat('+P+',minmax(0,1fr))">';
+  for(p=0;p<P;p++){
+    var pl=S.pl[p],avg=pl.darts?((S.set.start-pl.rem)/pl.darts*3):0,tag='';
+    if(pl.last&&pl.last.b){tag='<span class="tag bust">Bust</span>';}else if(p===S.cur&&S.win<0){tag='<span class="tag">Throwing</span>';}
+    var sub='Avg '+avg.toFixed(1)+(pl.last?' &middot; Last '+(pl.last.b?'bust':pl.last.s):'')+(pl.legs?' &middot; Legs '+pl.legs:'');
+    if(S.set.din&&!pl.inn){sub+=' &middot; needs a double to start';}
+    h+='<div class="card'+(p===cur?' on':'')+'" '+style(p)+'>'+tag+'<input data-name="'+p+'" placeholder="'+NAMES[p]+'" value="'+esc(pl.name)+'"><div class="rem">'+pl.rem+'</div><div class="sub">'+sub+'</div></div>';
+  }
+  h+='</div>';
+  if(S.win<0){
+    var me=S.pl[S.cur],left=3-S.turn.length,ds='';
+    for(k=0;k<3;k++){var d=S.turn[k];ds+='<div class="dart'+(d?' f':'')+'">'+(d?label(d):'')+'</div>';}
+    var co='';
+    if(S.set.dout&&(me.inn||!S.set.din)){var c=checkout(me.rem,left);if(c){var cs=[];for(k=0;k<c.length;k++){cs.push(label(c[k]));}co='Checkout: <b>'+cs.join(' &nbsp; ')+'</b>';}else if(me.rem<=170){co=me.rem===1?'':'No checkout with '+left+' dart'+(left===1?'':'s')+' left';}}
+    else if(me.rem<=60&&!S.set.dout){co='Needs <b>'+me.rem+'</b> to finish';}
+    h+='<div class="turn" '+style(S.cur)+'><span class="who">'+esc(nm(S.cur))+'</span><div class="darts">'+ds+'</div><span class="tt">'+scored()+'</span>'+(co?'<div class="co">'+co+'</div>':'')+'</div>';
+    h+='<div class="pad" '+style(S.cur)+'>';
+    h+='<button class="mod'+(mod===1?' sel':'')+'" data-mod="1">Single</button><button class="mod'+(mod===2?' sel':'')+'" data-mod="2">Double</button><button class="mod'+(mod===3?' sel':'')+'" data-mod="3">Treble</button><button data-n="25"'+(mod===3?' disabled':'')+'>'+(mod===2?'Bull':'25')+'</button><button data-n="0">Miss</button>';
+    for(k=1;k<=20;k++){h+='<button data-n="'+k+'">'+k+'</button>';}
+    h+='<button class="next" id="next" style="grid-column:1/-1">Next player &rsaquo;</button>';
+    h+='</div>';
+    h+='<form class="tot" id="totf"><input id="tv" inputmode="numeric" pattern="[0-9]*" placeholder="Turn total, e.g. 60" aria-label="Turn total"><button>Add total</button></form>';
+  }
+  document.getElementById('app').innerHTML=h;
+  document.getElementById('undo').disabled=!hist.length;
+  var tf=document.getElementById('totf');if(tf){tf.onsubmit=function(e){e.preventDefault();addTotal();};}
+}
+
+var app=document.getElementById('app');
+app.addEventListener('click',function(e){
+  var t=e.target;if(!t.getAttribute){return;}
+  if(t.id==='next'){nextPlayer();return;}
+  if(t.id==='leg'){push();var w=S.win,first=(S.first+1)%S.set.P;S=blank(S.set,S.pl);S.first=first;S.cur=first;render();return;}
+  var m=t.getAttribute('data-mod');if(m){mod=parseInt(m,10);render();return;}
+  var n=t.getAttribute('data-n');if(n!==null&&!t.disabled){n=parseInt(n,10);throwDart(n===0?1:mod,n);}
+});
+app.addEventListener('input',function(e){
+  var d=e.target.getAttribute&&e.target.getAttribute('data-name');
+  if(d!==null&&d!==undefined){S.pl[parseInt(d,10)].name=e.target.value;save();}
+});
+document.getElementById('set').addEventListener('click',function(e){
+  var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k){return;}
+  var v=e.target.getAttribute('data-v'),ns={P:S.set.P,start:S.set.start,din:S.set.din,dout:S.set.dout};
+  ns[k]=(v==='true')?true:(v==='false')?false:parseInt(v,10);
+  if(String(ns[k])===String(S.set[k])){return;}
+  // Changing a setting starts a fresh game; Undo brings the old one back.
+  push();S=blank(ns,S.pl);render();
+});
+document.getElementById('undo').addEventListener('click',function(){if(!hist.length){return;}S=JSON.parse(hist.pop());mod=1;render();});
+document.getElementById('reset').addEventListener('click',function(){push();var keep=S.pl;for(var q=0;q<keep.length;q++){keep[q].legs=0;}S=blank(S.set,keep);render();});
+load();render();
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
