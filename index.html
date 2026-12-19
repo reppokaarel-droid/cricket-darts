@@ -109,6 +109,7 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 <div class="btns"><button id="tvon" class="go">Turn on live TV</button><button id="tvclose">Done</button></div>
 <p id="tvst"></p>
 </div></div>
+<script src="paho-mqtt.js"></script>
 <script>
 (function(){
 var NUMS=[20,19,18,17,16,15,25];
@@ -176,8 +177,8 @@ fresh();blankNames();load();render();
 });
 document.getElementById('reset').addEventListener('click',function(){var old=hist.concat([snap()]);fresh();hist=old;render();});
 document.getElementById('undo').addEventListener('click',function(){if(!hist.length)return;var d=JSON.parse(hist.pop());hits=d.h;sc=d.s;render();});
-// Live TV view: the iPad posts the board to a public relay (ntfy.sh); tv.html listens for it.
-var RELAY='https://ntfy.sh';
+// Live TV view: the iPad publishes the board as a retained MQTT message on a public broker; tv.html subscribes to it.
+var DEFAULT_RELAY='wss://broker.emqx.io:8084/mqtt',RELAY=DEFAULT_RELAY;
 (function(){var m=/[?&]relay=([^&]+)/.exec(location.search);if(m){RELAY=decodeURIComponent(m[1]);}})();
 var tv={on:false,code:''};
 try{var tvs=JSON.parse(localStorage.getItem('cricketTV')||'null');if(tvs&&tvs.code){tv=tvs;}}catch(e){}
@@ -189,20 +190,35 @@ function queueSend(){if(!tv.on)return;clearTimeout(tvTimer);tvTimer=setTimeout(s
 function payload(){var t=[],H=[],S=[],p,i;for(p=0;p<P;p++){t[p]=total(p);H[p]=[];S[p]=[];for(i=0;i<NUMS.length;i++){H[p][i]=hits[p][NUMS[i]];S[p][i]=pts(p,NUMS[i]);}}
 var nn=[];for(p=0;p<P;p++){nn[p]=nm(p);}return JSON.stringify({v:1,P:P,names:nn,hits:H,pts:S,tot:t,win:winner(t),at:Date.now()});}
 function tvStatus(txt){document.getElementById('tvst').textContent=txt;}
-function osInfo(){var m=/OS (\d+[_\d]*)/.exec(navigator.userAgent);if(m){return 'iOS '+m[1].replace(/_/g,'.');}m=/Version\/(\d+[.\d]*)/.exec(navigator.userAgent);return m?'Safari '+m[1]:navigator.userAgent.slice(0,60);}
-function sentOK(note){var d=new Date();tvStatus('Live TV is on. Last update sent at '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+(note||'')+'.');}
-function sendNow(){if(!tv.on)return;
-if(!window.fetch){tvStatus('This iPad\'s browser is too old to send to the TV ('+osInfo()+').');return;}
-var url=RELAY+'/cricketdarts-'+tv.code,body=payload();
-fetch(url,{method:'POST',body:body}).then(function(r){
-if(r.ok){sentOK();}else{tvStatus('The TV relay refused the update ('+r.status+'). Wait a moment and tap again.');}
-}).catch(function(e1){
-// Second try without reading the reply: gets past cross-site (CORS) blocks, but not certificate or network failures.
-fetch(url,{method:'POST',body:body,mode:'no-cors'}).then(function(){sentOK(' (fallback)');}).catch(function(e2){
-tvStatus('Could not reach the TV relay. Error: '+((e2&&e2.message)||(e1&&e1.message)||'unknown')+'. Device: '+osInfo()+'.');
-});});}
+function hhmm(){var d=new Date();return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);}
+var mq=null,mqUp=false,lastSent='',echoTimer=null;
+function topic(){return 'cricketdarts/'+tv.code;}
+function mqConnect(){
+if(mq||!tv.on)return;
+if(!window.Paho||!window.WebSocket){tvStatus('This iPad cannot load the TV connection. Reload the app while online.');return;}
+var m=/^(wss?):\/\/([^:\/]+)(?::(\d+))?(\/.*)?$/.exec(RELAY);if(!m){tvStatus('Bad relay address.');return;}
+var ssl=m[1]==='wss',port=parseInt(m[3]||(ssl?'443':'80'),10);
+mq=new Paho.Client(m[2],port,m[4]||'/mqtt','cd'+tv.code+Math.random().toString(36).slice(2,8));
+mq.onConnectionLost=function(){mqUp=false;if(tv.on){tvStatus('Connection to the TV relay lost. Reconnecting...');}};
+mq.onMessageArrived=function(msg){
+// The broker echoes our own retained board back: proof that it really arrived.
+if(msg.payloadString===lastSent){clearTimeout(echoTimer);tvStatus('Live TV is on. Last update reached the TV relay at '+hhmm()+'.');}};
+tvStatus('Connecting to the TV relay...');
+mq.connect({useSSL:ssl,timeout:10,keepAliveInterval:30,reconnect:true,cleanSession:true,
+onSuccess:function(){mqUp=true;mq.subscribe(topic(),{qos:0});sendNow();},
+onFailure:function(e){mqUp=false;var c=mq;mq=null;try{c.disconnect();}catch(x){}
+tvStatus('Could not connect to the TV relay ('+((e&&e.errorMessage)||'unknown error')+'). Retrying...');
+setTimeout(mqConnect,5000);}});
+mq.onConnected=function(){mqUp=true;mq.subscribe(topic(),{qos:0});sendNow();};
+}
+function mqClose(){mqUp=false;if(mq){var c=mq;mq=null;try{c.disconnect();}catch(e){}}}
+function sendNow(){if(!tv.on)return;if(!mqUp){mqConnect();return;}
+lastSent=payload();
+var msg=new Paho.Message(lastSent);msg.destinationName=topic();msg.retained=true;msg.qos=0;
+try{mq.send(msg);}catch(e){tvStatus('Sending failed ('+e.message+'). Retrying...');mqUp=false;return;}
+clearTimeout(echoTimer);echoTimer=setTimeout(function(){tvStatus('Sent, but the TV relay has not confirmed it yet...');},4000);}
 function tvUI(){var base=location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'');if(base.slice(-1)!=='/'){base=base.replace(/[^\/]*$/,'');}
-var q=(RELAY!=='https://ntfy.sh')?'?relay='+encodeURIComponent(RELAY):'';
+var q=(RELAY!==DEFAULT_RELAY)?'?relay='+encodeURIComponent(RELAY):'';
 document.getElementById('tvaddr').textContent=(base+'tv.html'+q+'#'+tv.code).replace(/^https?:\/\//,'');
 document.getElementById('tvbase').textContent=(base+'tv.html').replace(/^https?:\/\//,'');
 document.getElementById('tvcode').textContent=tv.code;
@@ -213,7 +229,7 @@ if(!tv.on){tvStatus('Live TV is off.');}}
 document.getElementById('tv').addEventListener('click',function(){tvUI();document.getElementById('sheet').className='sheet open';});
 document.getElementById('tvclose').addEventListener('click',function(){document.getElementById('sheet').className='sheet';});
 document.getElementById('sheet').addEventListener('click',function(e){if(e.target.id==='sheet'){e.target.className='sheet';}});
-document.getElementById('tvon').addEventListener('click',function(){tv.on=!tv.on;tvSave();tvUI();if(tv.on){tvStatus('Connecting...');sendNow();}});
+document.getElementById('tvon').addEventListener('click',function(){tv.on=!tv.on;tvSave();tvUI();if(tv.on){sendNow();}else{mqClose();}});
 tvUI();
 load();render();
 })();

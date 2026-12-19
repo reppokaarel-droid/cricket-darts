@@ -8,4 +8,4 @@ When you change any file, bump `VERSION` in `sw.js` so installed copies update.
 
 ## TV view
 
-On the iPad, tap **TV**, then **Turn on live TV**. On a laptop, open the address it shows (`tv.html#CODE`) in Chrome and cast the tab to the TV. The iPad posts the board to the public relay ntfy.sh under a random topic, and `tv.html` listens to it. No account is needed.
+On the iPad, tap **TV**, then **Turn on live TV**. On a laptop or TV box, open the address it shows (`tv.html#CODE`) in a browser. A laptop can then cast the tab to a Chromecast. The iPad publishes the board as a retained MQTT message on the free public broker `broker.emqx.io` (secure WebSocket, port 8084), under the topic `cricketdarts/CODE`. `tv.html` subscribes to that topic, so a TV page opened late still gets the current board. No account is needed. The broker echoes each update back to the iPad, which is how the iPad confirms that an update arrived. The browser MQTT client is Eclipse Paho (`paho-mqtt.js`, EPL/EDL licence).
