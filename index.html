@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#171716">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cricket">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cricket Darts 3 Players</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--text:#1d1d1b;--mute:#6b6b66;--line:#d8d4c8;--on:#1f7a4d;--ink:#fff;--accent:#b4452c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--on:#3fb97b;--ink:#10231a;--accent:#e1735a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--on:#3fb97b;--ink:#10231a;--accent:#e1735a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:12px 8px 24px;max-width:560px;margin-left:auto;margin-right:auto}
+h1{font-size:20px;text-align:center;margin:4px 0 10px}
+.top{display:flex;margin:0 0 10px}
+.pc{flex:1;margin:0 3px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.pc.lead{border-color:var(--on);border-width:2px}
+.pc input{width:100%;font-size:14px;font-weight:700;text-align:center;border:0;background:transparent;color:var(--text);padding:4px 0}
+.pc .tot{font-size:26px;font-weight:700}
+.pc.lead .tot{color:var(--on)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:6px 6px 4px}
+.sh{font-size:18px;font-weight:700;margin:0 0 2px 2px}
+.row{display:flex;align-items:center;margin:2px 0}
+.nm{width:54px;font-size:12px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
+.boxes{display:flex;flex:none}
+.b{width:23px;height:26px;margin:0 1px;border:2px solid var(--mute);border-radius:5px;background:transparent;padding:0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.b.on{background:var(--on);border-color:var(--on)}
+.b.on:after{content:"\2715"}
+.st{flex:1;text-align:right;font-size:12px;color:var(--mute);min-width:34px}
+.st.closed{color:var(--on);font-weight:700}
+.st.pts{color:var(--accent);font-weight:700}
+button.reset{display:block;margin:14px auto 0;padding:10px 22px;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
+</style>
+</head>
+<body>
+<h1>Cricket Darts: 3 Players</h1>
+<div id="app"></div>
+<p class="note">Tap a box for one hit. Three hits closes a number. Extra hits score the number's value while at least one opponent is still open. Points stay locked in.</p>
+<button class="reset" id="reset">New game</button>
+<script>
+(function(){
+var NUMS=[20,19,18,17,16,15,25];
+var LABEL={20:"20",19:"19",18:"18",17:"17",16:"16",15:"15",25:"Bull"};
+var N=10,P=3;
+var hits,sc,names=["","",""];
+function fresh(){hits=[];sc=[];for(var p=0;p<P;p++){hits[p]={};sc[p]={};for(var i=0;i<NUMS.length;i++){hits[p][NUMS[i]]=0;sc[p][NUMS[i]]=[];}}}
+fresh();
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function nm(p){return names[p]||('P'+(p+1));}
+function pts(p,n){var a=sc[p][n],c=0;for(var k=0;k<a.length;k++){if(a[k]){c++;}}return c*n;}
+function total(p){var t=0;for(var i=0;i<NUMS.length;i++){t+=pts(p,NUMS[i]);}return t;}
+function oppOpen(p,n){for(var q=0;q<P;q++){if(q!==p&&hits[q][n]<3){return true;}}return false;}
+function save(){try{localStorage.setItem('cricket3',JSON.stringify({h:hits,s:sc,n:names}));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem('cricket3')||'null');if(d&&d.h&&d.s&&d.n&&d.h.length===P){hits=d.h;sc=d.s;names=d.n;}}catch(e){}}
+function row(p,n){
+var h=hits[p][n],s='<div class="row"><div class="nm" data-nm="'+p+'">'+esc(nm(p))+'</div><div class="boxes">';
+for(var k=0;k<N;k++){s+='<button class="b'+(k<h?' on':'')+'" data-p="'+p+'" data-n="'+n+'" data-k="'+k+'" aria-label="hit"></button>';}
+var pp=pts(p,n),cls='st',txt='';
+if(pp>0){cls+=' pts';txt='+'+pp;}else if(h>=3){cls+=' closed';txt='closed';}
+return s+'</div><div class="'+cls+'">'+txt+'</div></div>';
+}
+function render(){
+save();
+var t=[],mx=0,p,i;
+for(p=0;p<P;p++){t[p]=total(p);if(t[p]>mx){mx=t[p];}}
+var h='<div class="top">';
+for(p=0;p<P;p++){h+='<div class="pc'+((mx>0&&t[p]===mx)?' lead':'')+'"><input data-name="'+p+'" placeholder="Player '+(p+1)+'" value="'+esc(names[p])+'"><div class="tot">'+t[p]+'</div></div>';}
+h+='</div>';
+for(i=0;i<NUMS.length;i++){var n=NUMS[i];h+='<div class="sec"><div class="sh">'+LABEL[n]+'</div>';for(p=0;p<P;p++){h+=row(p,n);}h+='</div>';}
+document.getElementById('app').innerHTML=h;
+}
+var app=document.getElementById('app');
+app.addEventListener('click',function(e){
+var t=e.target;
+if(!t.getAttribute||t.getAttribute('data-k')===null)return;
+var p=parseInt(t.getAttribute('data-p'),10),n=parseInt(t.getAttribute('data-n'),10),k=parseInt(t.getAttribute('data-k'),10);
+var cur=hits[p][n],nw=(cur===k+1)?k:k+1,j;
+if(nw>cur){for(j=cur;j<nw;j++){sc[p][n][j]=(j>=3&&oppOpen(p,n));}}
+else{for(j=nw;j<cur;j++){sc[p][n][j]=false;}}
+hits[p][n]=nw;
+render();
+});
+app.addEventListener('input',function(e){
+var d=e.target.getAttribute&&e.target.getAttribute('data-name');
+if(d!==null&&d!==undefined){
+var p=parseInt(d,10);names[p]=e.target.value;save();
+var els=app.querySelectorAll('[data-nm="'+p+'"]');for(var i=0;i<els.length;i++){els[i].textContent=nm(p);}
+}
+});
+document.getElementById('reset').addEventListener('click',function(){fresh();render();});
+load();render();
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
