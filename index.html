@@ -42,6 +42,12 @@ button.reset{display:block;margin:14px auto 0;padding:10px 22px;font-size:15px;b
 .mode button{min-width:110px;min-height:40px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 .mode button:first-child{border-radius:8px 0 0 8px}.mode button:last-child{border-radius:0 8px 8px 0;border-left:0}
 .mode button.sel{background:var(--on);border-color:var(--on);color:var(--ink)}
+.win{background:var(--on);color:var(--ink);border-radius:10px;padding:12px;margin:0 3px 10px;text-align:center}
+.win b{display:block;font-size:24px}
+.win span{font-size:14px}
+.bar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 3px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);margin-top:6px}
+.bar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.bar button:disabled{opacity:.4;cursor:default}
 p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 </style>
 </head>
@@ -49,26 +55,30 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 <h1 id="title">Cricket Darts: 3 Players</h1>
 <div class="mode" id="mode"><button data-pl="2">2 players</button><button data-pl="3">3 players</button></div>
 <div id="app"></div>
-<p class="note">Tap a box for one hit. Three hits closes a number. Extra hits score the number's value while at least one opponent is still open. Points stay locked in.</p>
-<button class="reset" id="reset">New game</button>
+<p class="note">Tap a box for one hit. Three hits closes a number. Extra hits score the number's value while at least one opponent is still open. Points stay locked in. Close every number with the most points to win. Undo takes back the last tap.</p>
+<div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
 <script>
 (function(){
 var NUMS=[20,19,18,17,16,15,25];
 var LABEL={20:"20",19:"19",18:"18",17:"17",16:"16",15:"15",25:"Bull"};
 var N=10,P=3;
 try{if(localStorage.getItem('cricketP')==='2'){P=2;}}catch(e){}
-var hits,sc,names;
+var hits,sc,names,hist=[];
 function blankNames(){names=[];for(var p=0;p<P;p++){names[p]="";}}
 blankNames();
-function fresh(){hits=[];sc=[];for(var p=0;p<P;p++){hits[p]={};sc[p]={};for(var i=0;i<NUMS.length;i++){hits[p][NUMS[i]]=0;sc[p][NUMS[i]]=[];}}}
+function fresh(){hist=[];hits=[];sc=[];for(var p=0;p<P;p++){hits[p]={};sc[p]={};for(var i=0;i<NUMS.length;i++){hits[p][NUMS[i]]=0;sc[p][NUMS[i]]=[];}}}
 fresh();
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 function nm(p){return names[p]||('P'+(p+1));}
 function pts(p,n){var a=sc[p][n],c=0;for(var k=0;k<a.length;k++){if(a[k]){c++;}}return c*n;}
 function total(p){var t=0;for(var i=0;i<NUMS.length;i++){t+=pts(p,NUMS[i]);}return t;}
 function oppOpen(p,n){for(var q=0;q<P;q++){if(q!==p&&hits[q][n]<3){return true;}}return false;}
-function save(){try{localStorage.setItem('cricket'+P,JSON.stringify({h:hits,s:sc,n:names}));}catch(e){}}
-function load(){try{var d=JSON.parse(localStorage.getItem('cricket'+P)||'null');if(d&&d.h&&d.s&&d.n&&d.h.length===P){hits=d.h;sc=d.s;names=d.n;}}catch(e){}}
+function save(){try{localStorage.setItem('cricket'+P,JSON.stringify({h:hits,s:sc,n:names,u:hist}));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem('cricket'+P)||'null');if(d&&d.h&&d.s&&d.n&&d.h.length===P){hits=d.h;sc=d.s;names=d.n;hist=d.u||[];}}catch(e){}}
+function snap(){return JSON.stringify({h:hits,s:sc});}
+function push(){hist.push(snap());if(hist.length>300){hist.shift();}}
+function allClosed(p){for(var i=0;i<NUMS.length;i++){if(hits[p][NUMS[i]]<3){return false;}}return true;}
+function winner(t){for(var p=0;p<P;p++){if(!allClosed(p)){continue;}var ok=true;for(var q=0;q<P;q++){if(q!==p&&t[q]>t[p]){ok=false;}}if(ok){return p;}}return -1;}
 function row(p,n){
 var h=hits[p][n],s='<div class="row"><div class="nm" data-nm="'+p+'">'+esc(nm(p))+'</div><div class="boxes">';
 for(var k=0;k<N;k++){s+='<button class="b'+(k<h?' on':'')+'" data-p="'+p+'" data-n="'+n+'" data-k="'+k+'" aria-label="hit"></button>';}
@@ -85,14 +95,18 @@ for(p=0;p<P;p++){t[p]=total(p);if(t[p]>mx){mx=t[p];}}
 var h='<div class="top">';
 for(p=0;p<P;p++){h+='<div class="pc'+((mx>0&&t[p]===mx)?' lead':'')+'"><input data-name="'+p+'" placeholder="Player '+(p+1)+'" value="'+esc(names[p])+'"><div class="tot">'+t[p]+'</div></div>';}
 h+='</div>';
+var w=winner(t);
+if(w>=0){h+='<div class="win"><b>'+esc(nm(w))+' wins!</b><span>All numbers closed with '+t[w]+' points. Tap Undo to fix a mistake, or New game to play again.</span></div>';}
 for(i=0;i<NUMS.length;i++){var n=NUMS[i];h+='<div class="sec"><div class="sh">'+LABEL[n]+'</div>';for(p=0;p<P;p++){h+=row(p,n);}h+='</div>';}
 document.getElementById('app').innerHTML=h;
+document.getElementById('undo').disabled=!hist.length;
 }
 var app=document.getElementById('app');
 app.addEventListener('click',function(e){
 var t=e.target;
 if(!t.getAttribute||t.getAttribute('data-k')===null)return;
 var p=parseInt(t.getAttribute('data-p'),10),n=parseInt(t.getAttribute('data-n'),10),k=parseInt(t.getAttribute('data-k'),10);
+push();
 var cur=hits[p][n],nw=(cur===k+1)?k:k+1,j;
 if(nw>cur){for(j=cur;j<nw;j++){sc[p][n][j]=(j>=3&&oppOpen(p,n));}}
 else{for(j=nw;j<cur;j++){sc[p][n][j]=false;}}
@@ -111,7 +125,8 @@ var v=e.target.getAttribute&&e.target.getAttribute('data-pl');if(!v)return;v=par
 save();P=v;try{localStorage.setItem('cricketP',String(P));}catch(err){}
 fresh();blankNames();load();render();
 });
-document.getElementById('reset').addEventListener('click',function(){fresh();render();});
+document.getElementById('reset').addEventListener('click',function(){var old=hist.concat([snap()]);fresh();hist=old;render();});
+document.getElementById('undo').addEventListener('click',function(){if(!hist.length)return;var d=JSON.parse(hist.pop());hits=d.h;sc=d.s;render();});
 load();render();
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
