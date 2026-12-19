@@ -1,6 +1,6 @@
 # Cricket darts scoreboard
 
-A scoreboard for cricket darts with 2 or 3 players (switch at the top). One page, no dependencies, works offline once loaded.
+A scoreboard for cricket darts with 2, 3 or 4 players (switch at the top). One page, no dependencies, works offline once loaded.
 
 Open it at https://reppokaarel-droid.github.io/cricket-darts/ and use Share → Add to Home Screen to install it.
 
