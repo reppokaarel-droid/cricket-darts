@@ -66,6 +66,23 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .bar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 .bar button:disabled{opacity:.4;cursor:default}
 p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
+.hist{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px))}
+.hist[hidden]{display:none}
+.hist .in{max-width:800px;margin:0 auto}
+.hist .hd{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.hist h2{flex:1;margin:0;font-size:24px}
+.hist .hd button{min-height:46px;padding:0 18px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.hist .hd button.warn{border-color:var(--bust);color:var(--bust)}
+.hist .hd button.warn.arm{background:var(--bust);color:var(--ink)}
+.hist .hd button:disabled{opacity:.4;cursor:default}
+.hist ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist li{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--pc);border-radius:12px;padding:10px 14px}
+.hist .w{font-size:19px;font-weight:800}
+.hist .w span{color:var(--pc)}
+.hist .meta{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.hist .ps{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.hist .ps b{font-variant-numeric:tabular-nums}
+.hist .empty{color:var(--mute);text-align:center;margin:40px 0;font-size:16px}
 :focus-visible{outline:3px solid var(--c1);outline-offset:2px}
 </style>
 </head>
@@ -73,7 +90,8 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 <nav class="nav"><a href="./">Cricket</a><a href="x01.html" class="sel">301</a></nav>
 <div class="set" id="set"></div>
 <div id="app"></div>
-<div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
+<div class="bar"><button id="undo">Undo</button><button id="reset">New game</button><button id="histb">History</button></div>
+<div class="hist" id="hist" hidden role="dialog" aria-modal="true" aria-labelledby="histt"><div class="in"><div class="hd"><h2 id="histt">Game history</h2><button id="histclr" class="warn">Clear</button><button id="histx">Close</button></div><div id="histl"></div></div></div>
 <p class="note">Tap Single, Double or Treble, then the number, once per dart. Or type a turn's total and tap Add total. Going below zero is a bust: the turn doesn't count. With Double out, you must finish on a double (Bull counts as a double).</p>
 <script>
 (function(){
@@ -90,6 +108,18 @@ function fresh(){S=blank({P:3,start:301,din:false,dout:false});}
 fresh();
 function save(){try{localStorage.setItem('x01',JSON.stringify({S:S,u:hist}));}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem('x01')||'null');if(d&&d.S&&d.S.pl){S=d.S;hist=d.u||[];}}catch(e){}}
+// Finished legs, newest first, kept separately from the live game.
+var HMAX=200;
+function hload(){try{var h=JSON.parse(localStorage.getItem('x01hist')||'[]');return Array.isArray(h)?h:[];}catch(e){return [];}}
+function hsave(h){try{localStorage.setItem('x01hist',JSON.stringify(h.slice(0,HMAX)));}catch(e){}}
+function record(){
+  var id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),ps=[],q,legs=0;
+  for(q=0;q<S.set.P;q++){var pl=S.pl[q];legs+=pl.legs;ps.push({name:nm(q),rem:pl.rem,legs:pl.legs,darts:pl.darts,avg:pl.darts?Math.round((S.set.start-pl.rem)/pl.darts*30)/10:0});}
+  var h=hload();
+  h.unshift({id:id,date:new Date().toISOString(),start:S.set.start,din:S.set.din,dout:S.set.dout,winner:S.win,leg:legs,players:ps});
+  hsave(h);S.rec=id;
+}
+function unrecord(id){var h=hload(),o=[];for(var q=0;q<h.length;q++){if(h[q].id!==id){o.push(h[q]);}}hsave(o);}
 function push(){hist.push(JSON.stringify(S));if(hist.length>400){hist.shift();}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function nm(p){return S.pl[p].name||NAMES[p];}
@@ -137,7 +167,7 @@ function throwDart(m,n){
   var nr=p.rem-c;
   S.turn.push({m:m,n:n,c:c});
   if(nr<0||(S.set.dout&&nr===1)||(nr===0&&S.set.dout&&!dbl)){endTurn(true);}
-  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;endTurn(false);}else if(S.turn.length===3){endTurn(false);}}
+  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;endTurn(false);record();}else if(S.turn.length===3){endTurn(false);}}
   mod=1;render();
 }
 function addTotal(){
@@ -151,7 +181,7 @@ function addTotal(){
   var nr=p.rem-v;
   S.turn.push({t:1,v:v,c:v});
   if(nr<0||(S.set.dout&&nr===1)){endTurn(true);}
-  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;}endTurn(false);}
+  else{p.rem=nr;if(nr===0){S.win=S.cur;p.legs++;}endTurn(false);if(S.win>=0){record();}}
   el.value='';el.placeholder='Turn total, e.g. 60';render();
 }
 function nextPlayer(){if(S.win>=0){return;}push();begin();endTurn(false);render();}
@@ -221,7 +251,42 @@ document.getElementById('set').addEventListener('click',function(e){
   // Changing a setting starts a fresh game; Undo brings the old one back.
   push();S=blank(ns,S.pl);render();
 });
-document.getElementById('undo').addEventListener('click',function(){if(!hist.length){return;}S=JSON.parse(hist.pop());mod=1;render();});
+document.getElementById('undo').addEventListener('click',function(){
+  if(!hist.length){return;}
+  var was=S;S=JSON.parse(hist.pop());mod=1;
+  // Undoing the winning dart takes that leg back out of the history.
+  if(was.rec&&was.rec!==S.rec){unrecord(was.rec);}
+  render();
+});
+var hp=document.getElementById('hist'),hc=document.getElementById('histclr'),armed=0;
+function when(iso){var d=new Date(iso);return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});}
+function showHist(){
+  var h=hload(),x='',q,k;
+  if(!h.length){x='<p class="empty">No finished games yet. Each leg is saved here when someone checks out.</p>';}
+  else{
+    x='<ol>';
+    for(q=0;q<h.length;q++){
+      var g=h[q],w=g.players[g.winner]||{name:'?'},ps='',rule=[];
+      if(g.din){rule.push('Double in');}if(g.dout){rule.push('Double out');}
+      for(k=0;k<g.players.length;k++){var r=g.players[k];ps+='<span>'+esc(r.name)+' <b>'+(k===g.winner?'won':r.rem+' left')+'</b> &middot; avg '+Number(r.avg).toFixed(1)+(g.leg>1?' &middot; legs '+r.legs:'')+'</span>';}
+      x+='<li style="--pc:var(--c'+g.winner+')"><div class="w"><span>'+esc(w.name)+'</span> won '+g.start+'</div><div class="meta">'+when(g.date)+' &middot; '+g.players.length+' player'+(g.players.length===1?'':'s')+(g.leg>1?' &middot; leg '+g.leg:'')+(rule.length?' &middot; '+rule.join(', '):'')+' &middot; '+w.darts+' darts</div><div class="ps">'+ps+'</div></li>';
+    }
+    x+='</ol>';
+  }
+  document.getElementById('histl').innerHTML=x;
+  armed=0;hc.classList.remove('arm');hc.textContent='Clear';hc.disabled=!h.length;
+  hp.hidden=false;document.body.style.overflow='hidden';
+}
+function hideHist(){hp.hidden=true;document.body.style.overflow='';}
+document.getElementById('histb').addEventListener('click',showHist);
+document.getElementById('histx').addEventListener('click',hideHist);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!hp.hidden){hideHist();}});
+// Two taps to clear, so a stray tap can't wipe the history.
+hc.addEventListener('click',function(){
+  if(!armed){armed=1;hc.classList.add('arm');hc.textContent='Tap again to clear';setTimeout(function(){if(armed){armed=0;hc.classList.remove('arm');hc.textContent='Clear';}},4000);return;}
+  try{localStorage.removeItem('x01hist');}catch(e){}
+  showHist();
+});
 document.getElementById('reset').addEventListener('click',function(){push();var keep=S.pl;for(var q=0;q<keep.length;q++){keep[q].legs=0;}S=blank(S.set,keep);render();});
 load();render();
 })();
