@@ -34,11 +34,12 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .cards{display:grid;gap:8px;margin:0 0 10px}
 .card{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--pc);border-radius:12px;padding:6px 8px 8px;text-align:center;position:relative}
 .card.on{border-color:var(--pc);background:var(--pt)}
-.card input{width:100%;font-size:17px;font-weight:700;text-align:center;border:0;background:transparent;color:var(--text);padding:2px 0}
+.card .nm{display:block;width:100%;min-height:36px;font-size:17px;font-weight:700;text-align:center;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--text);padding:4px 26px}
+.card .nm:after{content:" \270E";color:var(--mute);font-weight:400}
 .card .rem{font-size:clamp(48px,11vw,104px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .card.on .rem{color:var(--pc)}
 .card .sub{font-size:13px;color:var(--mute);margin-top:4px}
-.card .tag{position:absolute;top:6px;right:8px;font-size:12px;font-weight:700;color:var(--pc)}
+.card .tag{display:block;font-size:13px;font-weight:700;color:var(--pc);margin-top:2px}
 .card .tag.bust{color:var(--bust)}
 .card .out{font-size:12px;color:var(--mute)}
 .turn{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px;flex-wrap:wrap}
@@ -74,7 +75,7 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 <div class="set" id="set"></div>
 <div id="app"></div>
 <div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
-<p class="note">Tap Single, Double or Treble, then the number, once per dart. Or type a turn's total and tap Add total. Going below zero is a bust: the turn doesn't count. With Double out, you must finish on a double (Bull counts as a double).</p>
+<p class="note">Tap a name to change it. Tap Single, Double or Treble, then the number, once per dart. Or type a turn's total and tap Add total. Going below zero is a bust: the turn doesn't count. With Double out, you must finish on a double (Bull counts as a double).</p>
 <script>
 (function(){
 var NAMES=['Player 1','Player 2','Player 3','Player 4'];
@@ -179,7 +180,7 @@ function render(){
     if(pl.last&&pl.last.b){tag='<span class="tag bust">Bust</span>';}else if(p===S.cur&&S.win<0){tag='<span class="tag">Throwing</span>';}
     var sub='Avg '+avg.toFixed(1)+(pl.last?' &middot; Last '+(pl.last.b?'bust':pl.last.s):'')+(pl.legs?' &middot; Legs '+pl.legs:'');
     if(S.set.din&&!pl.inn){sub+=' &middot; needs a double to start';}
-    h+='<div class="card'+(p===cur?' on':'')+'" '+style(p)+'>'+tag+'<input data-name="'+p+'" placeholder="'+NAMES[p]+'" value="'+esc(pl.name)+'"><div class="rem">'+pl.rem+'</div><div class="sub">'+sub+'</div></div>';
+    h+='<div class="card'+(p===cur?' on':'')+'" '+style(p)+'><button class="nm" data-name="'+p+'" aria-label="Change name of '+esc(nm(p))+'">'+esc(nm(p))+'</button><div class="rem">'+pl.rem+'</div>'+tag+'<div class="sub">'+sub+'</div></div>';
   }
   h+='</div>';
   if(S.win<0){
@@ -204,14 +205,12 @@ function render(){
 var app=document.getElementById('app');
 app.addEventListener('click',function(e){
   var t=e.target;if(!t.getAttribute){return;}
+  var dn=t.getAttribute('data-name');
+  if(dn!==null){var q=parseInt(dn,10),v=window.prompt('Name for '+nm(q),S.pl[q].name);if(v!==null){S.pl[q].name=v.replace(/^\s+|\s+$/g,'').slice(0,20);render();}return;}
   if(t.id==='next'){nextPlayer();return;}
   if(t.id==='leg'){push();var w=S.win,first=(S.first+1)%S.set.P;S=blank(S.set,S.pl);S.first=first;S.cur=first;render();return;}
   var m=t.getAttribute('data-mod');if(m){mod=parseInt(m,10);render();return;}
   var n=t.getAttribute('data-n');if(n!==null&&!t.disabled){n=parseInt(n,10);throwDart(n===0?1:mod,n);}
-});
-app.addEventListener('input',function(e){
-  var d=e.target.getAttribute&&e.target.getAttribute('data-name');
-  if(d!==null&&d!==undefined){S.pl[parseInt(d,10)].name=e.target.value;save();}
 });
 document.getElementById('set').addEventListener('click',function(e){
   var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k){return;}
