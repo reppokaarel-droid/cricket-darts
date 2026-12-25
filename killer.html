@@ -79,7 +79,7 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 <div class="set" id="set"></div>
 <div id="app"></div>
 <div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
-<p class="note">First, each player throws one dart with their weak hand: the number it hits is theirs. Everyone has their own number. Hit the double of your number to become a Killer. As a Killer, hit the double of another player's number to take a life off them. Lose all your lives and you're out. The last player left wins. Tap a name to change it, or a number to correct it. Tap Single, Double or Treble, then the number, once per dart.</p>
+<p class="note">First, each player throws one dart with their weak hand: the number it hits is theirs. Everyone has their own number. The lowest number throws first. Hit your own number 5 times to become a Killer (a single counts 1, a double 2, a treble 3). As a Killer, hit the double of another player's number to take a life off them. Lose all your lives and you're out. The last player left wins. Tap a name to change it, or a number to correct it. Tap Single, Double or Treble, then the number, once per dart.</p>
 <script>
 (function(){
 var KEY='killer',S,hist=[],mod=1;
@@ -89,17 +89,17 @@ function blank(set,keep){
   for(p=0;p<set.P;p++){pl[p]={name:keep&&keep[p]?keep[p].name:'',legs:keep&&keep[p]?keep[p].legs:0,num:null,lives:set.lives,killer:false,prog:0};}
   return {set:set,pl:pl,cur:0,first:0,turn:[],win:-1};
 }
-function fresh(){S=blank({P:4,lives:3,how:'dbl',self:true,become:'dbl'});}
+function fresh(){S=blank({P:4,lives:3,how:'dbl',self:true,become:'five'});}
 fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify({S:S,u:hist}));}catch(e){}}
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S&&d.S.pl){S=d.S;hist=d.u||[];}}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S&&d.S.pl){S=d.S;hist=d.u||[];S.set.become='five';}}catch(e){}}
 function push(){hist.push(JSON.stringify(S));if(hist.length>400){hist.shift();}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function nm(p){return S.pl[p].name||('Player '+(p+1));}
 function owner(n){for(var p=0;p<S.set.P;p++){if(S.pl[p].num===n){return p;}}return -1;}
 function alive(){var a=[];for(var p=0;p<S.set.P;p++){if(S.pl[p].lives>0){a.push(p);}}return a;}
 function picker(){for(var p=0;p<S.set.P;p++){if(S.pl[p].num===null){return p;}}return -1;}
-function pickNum(n){var q=picker();if(q<0){return;}if(n===0||owner(n)>=0){S.retry=q;render();return;}push();S.pl[q].num=n;S.retry=-1;render();}
+function pickNum(n){var q=picker();if(q<0){return;}if(n===0||owner(n)>=0){S.retry=q;render();return;}push();S.pl[q].num=n;S.retry=-1;if(picker()<0){var lo=0;for(var r=1;r<S.set.P;r++){if(S.pl[r].num<S.pl[lo].num){lo=r;}}S.cur=lo;S.first=lo;}render();}
 function label(d){if(d.n===0){return 'Miss';}return (d.m===3?'T':d.m===2?'D':'')+d.n;}
 
 function nextAlive(from){var P=S.set.P;for(var k=1;k<=P;k++){var q=(from+k)%P;if(S.pl[q].lives>0){return q;}}return from;}
@@ -113,8 +113,7 @@ function throwDart(m,n){
   // How much a hit is worth: doubles only (classic), or single 1, double 2, treble 3.
   var hit=(S.set.how==='dbl')?(m===2?1:0):m;
   if(o===S.cur&&!me.killer){
-    if(S.set.become==='dbl'){if(m===2){me.killer=true;fx='Killer!';}}
-    else{me.prog=Math.min(3,me.prog+m);if(me.prog>=3){me.killer=true;fx='Killer!';}else{fx=me.prog+'/3';}}
+    me.prog=Math.min(5,me.prog+m);if(me.prog>=5){me.killer=true;fx='Killer!';}else{fx=me.prog+'/5';}
   }else if(o===S.cur&&me.killer&&hit&&S.set.self){
     me.lives=Math.max(0,me.lives-hit);fx='own number: &minus;'+hit;
   }else if(o>=0&&o!==S.cur&&me.killer&&hit&&S.pl[o].lives>0){
@@ -133,7 +132,6 @@ function settings(){
   function seg(key,opts){var x='<span class="seg">';for(var k=0;k<opts.length;k++){x+='<button data-k="'+key+'" data-v="'+opts[k][0]+'"'+(String(s[key])===String(opts[k][0])?' class="sel"':'')+'>'+opts[k][1]+'</button>';}return x+'</span>';}
   h+='<label>Players '+seg('P',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7'],[8,'8']])+'</label>';
   h+='<label>Lives '+seg('lives',[[3,'3'],[5,'5']])+'</label>';
-  h+='<label>Become Killer '+seg('become',[['dbl','Hit own double'],['three','3 hits on own']])+'</label>';
   h+='<label>Lives taken by '+seg('how',[['dbl','Doubles only'],['any','Any hit (S1 D2 T3)']])+'</label>';
   h+='<label>Hit own number as Killer '+seg('self',[[true,'Lose a life'],[false,'No effect']])+'</label>';
   document.getElementById('set').innerHTML=h;
@@ -150,8 +148,7 @@ function render(){
     for(k=0;k<S.set.lives;k++){lv+='<i'+(k<pl.lives?' class="f"':'')+'></i>';}
     if(pl.lives===0){status='<div class="st o">Out</div>';}
     else if(pl.killer){status='<div class="st k">KILLER</div>';}
-    else if(S.set.become==='three'&&pl.prog){status='<div class="st">'+pl.prog+'/3 to Killer</div>';}
-    else{status='<div class="st"></div>';}
+    else{status='<div class="st">'+pl.prog+'/5 to Killer</div>';}
     h+='<div class="card'+(p===cur&&pl.lives>0?' on':'')+(pl.lives===0?' out':'')+'" '+st(p)+'><button class="nm" data-name="'+p+'">'+esc(nm(p))+'</button><button class="no" data-num="'+p+'" aria-label="Change number of '+esc(nm(p))+'">'+(pl.num===null?'?':pl.num)+'<small>number</small></button><div class="lives">'+lv+'</div>'+status+'</div>';
   }
   h+='</div>';
@@ -166,7 +163,7 @@ function render(){
   else if(S.win<0){
     var me=S.pl[S.cur],ds='';
     for(k=0;k<3;k++){var d=S.turn[k];ds+='<div class="dart'+(d?' f':'')+'">'+(d?label(d)+(d.fx?' &middot; '+d.fx:''):'')+'</div>';}
-    var hint=me.killer?'Killer: aim for other players\' '+(S.set.how==='dbl'?'doubles':'numbers'):(S.set.become==='dbl'?'Aim for <b>D'+me.num+'</b> to become a Killer':'Hit <b>'+me.num+'</b> '+(3-me.prog)+' more time'+((3-me.prog)===1?'':'s')+' to become a Killer');
+    var hint=me.killer?'Killer: aim for other players\' '+(S.set.how==='dbl'?'doubles':'numbers'):('Hit <b>'+me.num+'</b>: '+(5-me.prog)+' more to become a Killer (single 1, double 2, treble 3)');
     h+='<div class="turn" '+st(S.cur)+'><span class="who">'+esc(nm(S.cur))+'</span><div class="darts">'+ds+'</div><div class="hint">'+hint+'</div></div>';
     h+='<div class="pad" '+st(S.cur)+'>';
     h+='<button class="mod'+(mod===1?' sel':'')+'" data-mod="1">Single</button><button class="mod'+(mod===2?' sel':'')+'" data-mod="2">Double</button><button class="mod'+(mod===3?' sel':'')+'" data-mod="3">Treble</button><button class="wide" data-n="0">Miss</button>';
