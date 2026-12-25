@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#171716">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Darts">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Killer Darts</title>
+<style>
+:root{--c0:#1f7a4d;--c1:#2f62b0;--c2:#c06a12;--c3:#7b4bb0;--c4:#b8322a;--c5:#14807f;--c6:#b03f78;--c7:#6f6418;
+--t0:#e4f1ea;--t1:#e3ebf7;--t2:#f8ecdf;--t3:#efe8f6;--t4:#f7e3e1;--t5:#dff1f0;--t6:#f6e3ed;--t7:#efecd9;
+--bg:#f6f4ef;--card:#fff;--text:#1d1d1b;--mute:#6b6b66;--line:#d8d4c8;--ink:#fff;--bad:#b4452c;
+padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c0:#3fb97b;--c1:#6f9fe6;--c2:#eda04f;--c3:#b48be6;--c4:#ec6f64;--c5:#4cc6c3;--c6:#e982b8;--c7:#cdbd5a;
+--t0:#1f3529;--t1:#1f2b40;--t2:#3b2d1b;--t3:#2f2541;--t4:#3d2220;--t5:#173634;--t6:#3a2130;--t7:#33301a;
+--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--ink:#141412;--bad:#e1735a;color-scheme:dark}}
+:root[data-theme="dark"]{--c0:#3fb97b;--c1:#6f9fe6;--c2:#eda04f;--c3:#b48be6;--c4:#ec6f64;--c5:#4cc6c3;--c6:#e982b8;--c7:#cdbd5a;
+--t0:#1f3529;--t1:#1f2b40;--t2:#3b2d1b;--t3:#2f2541;--t4:#3d2220;--t5:#173634;--t6:#3a2130;--t7:#33301a;
+--bg:#171716;--card:#232321;--text:#f0eee8;--mute:#a3a198;--line:#3a3935;--ink:#141412;--bad:#e1735a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:1000px;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px))}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nav,.seg{display:flex;justify-content:center}
+.nav{margin:0 0 8px;flex-wrap:wrap}
+.nav a,.seg button{min-height:40px;padding:0 14px;display:flex;align-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}
+.nav a:first-child,.seg button:first-child{border-radius:8px 0 0 8px}
+.nav a:last-child,.seg button:last-child{border-radius:0 8px 8px 0}
+.nav a+a,.seg button+button{border-left:0}
+.nav a.sel,.seg button.sel{background:var(--c0);border-color:var(--c0);color:var(--ink)}
+.set{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+.set label{display:flex;align-items:center;gap:6px}
+.set .seg button{min-height:36px;padding:0 11px;font-size:14px}
+.cards{display:grid;gap:8px;margin:0 0 10px}
+.card{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--pc);border-radius:12px;padding:6px 8px 8px;text-align:center}
+.card.on{border-color:var(--pc);background:var(--pt)}
+.card.out{opacity:.45}
+.card .nm{display:block;width:100%;min-height:34px;font-size:16px;font-weight:700;text-align:center;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--text);padding:4px 22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .nm:after{content:" \270E";color:var(--mute);font-weight:400}
+.card .no{display:inline-block;margin:6px 0 2px;min-width:2.2em;font-size:clamp(40px,8vw,72px);font-weight:800;line-height:1;color:var(--pc);background:transparent;border:0;padding:0}
+.card .no small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.lives{display:flex;justify-content:center;gap:5px;margin:4px 0;flex-wrap:wrap}
+.lives i{width:16px;height:16px;border-radius:50%;border:2px solid var(--pc);display:inline-block}
+.lives i.f{background:var(--pc)}
+.st{font-size:14px;font-weight:800;min-height:18px}
+.st.k{color:var(--pc)}
+.st.o{color:var(--bad)}
+.turn{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px;flex-wrap:wrap}
+.turn .who{font-weight:800;font-size:18px;color:var(--pc)}
+.darts{display:flex;gap:6px;flex-wrap:wrap}
+.dart{min-width:64px;height:44px;padding:0 8px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800}
+.dart.f{border-style:solid;border-color:var(--pc)}
+.turn .hint{width:100%;font-size:15px;color:var(--mute)}
+.turn .hint b{color:var(--text)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pad button{min-height:54px;font-size:22px;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);position:relative}
+.pad button.own{border:3px solid var(--oc);color:var(--oc)}
+.pad button:disabled{opacity:.45;cursor:default}
+.pad .mod{font-size:17px}
+.pad .mod.sel{background:var(--pc);border-color:var(--pc);color:var(--ink)}
+.pad .wide{grid-column:span 2;font-size:17px}
+.win{background:var(--pc);color:var(--ink);border-radius:12px;padding:14px;margin:0 0 10px;text-align:center}
+.win b{display:block;font-size:30px}
+.win button{margin-top:10px;min-height:46px;padding:0 22px;font-size:16px;font-weight:700;border-radius:8px;border:0;background:var(--ink);color:var(--text)}
+.bar{display:flex;gap:8px;margin-top:10px}
+.bar button{flex:1;min-height:46px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.bar button:disabled{opacity:.4;cursor:default}
+p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+</style>
+</head>
+<body>
+<nav class="nav"><a href="./">Cricket</a><a href="x01.html">301</a><a href="up.html?to=301">0&rarr;301</a><a href="up.html?to=501">0&rarr;501</a><a href="killer.html" class="sel">Killer</a></nav>
+<div class="set" id="set"></div>
+<div id="app"></div>
+<div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
+<p class="note">First, each player throws one dart with their weak hand: the number it hits is theirs. Everyone has their own number. Hit the double of your number to become a Killer. As a Killer, hit the double of another player's number to take a life off them. Lose all your lives and you're out. The last player left wins. Tap a name to change it, or a number to correct it. Tap Single, Double or Treble, then the number, once per dart.</p>
+<script>
+(function(){
+var KEY='killer',S,hist=[],mod=1;
+
+function blank(set,keep){
+  var pl=[],p;
+  for(p=0;p<set.P;p++){pl[p]={name:keep&&keep[p]?keep[p].name:'',legs:keep&&keep[p]?keep[p].legs:0,num:null,lives:set.lives,killer:false,prog:0};}
+  return {set:set,pl:pl,cur:0,first:0,turn:[],win:-1};
+}
+function fresh(){S=blank({P:4,lives:3,how:'dbl',self:true,become:'dbl'});}
+fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S:S,u:hist}));}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.S&&d.S.pl){S=d.S;hist=d.u||[];}}catch(e){}}
+function push(){hist.push(JSON.stringify(S));if(hist.length>400){hist.shift();}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function nm(p){return S.pl[p].name||('Player '+(p+1));}
+function owner(n){for(var p=0;p<S.set.P;p++){if(S.pl[p].num===n){return p;}}return -1;}
+function alive(){var a=[];for(var p=0;p<S.set.P;p++){if(S.pl[p].lives>0){a.push(p);}}return a;}
+function picker(){for(var p=0;p<S.set.P;p++){if(S.pl[p].num===null){return p;}}return -1;}
+function pickNum(n){var q=picker();if(q<0){return;}if(n===0||owner(n)>=0){S.retry=q;render();return;}push();S.pl[q].num=n;S.retry=-1;render();}
+function label(d){if(d.n===0){return 'Miss';}return (d.m===3?'T':d.m===2?'D':'')+d.n;}
+
+function nextAlive(from){var P=S.set.P;for(var k=1;k<=P;k++){var q=(from+k)%P;if(S.pl[q].lives>0){return q;}}return from;}
+function endTurn(){S.turn=[];if(S.win<0){S.cur=nextAlive(S.cur);}}
+
+// One dart: work out what it does under the chosen rules.
+function throwDart(m,n){
+  if(S.win>=0||picker()>=0){return;}
+  push();
+  var me=S.pl[S.cur],o=n?owner(n):-1,fx='';
+  // How much a hit is worth: doubles only (classic), or single 1, double 2, treble 3.
+  var hit=(S.set.how==='dbl')?(m===2?1:0):m;
+  if(o===S.cur&&!me.killer){
+    if(S.set.become==='dbl'){if(m===2){me.killer=true;fx='Killer!';}}
+    else{me.prog=Math.min(3,me.prog+m);if(me.prog>=3){me.killer=true;fx='Killer!';}else{fx=me.prog+'/3';}}
+  }else if(o===S.cur&&me.killer&&hit&&S.set.self){
+    me.lives=Math.max(0,me.lives-hit);fx='own number: &minus;'+hit;
+  }else if(o>=0&&o!==S.cur&&me.killer&&hit&&S.pl[o].lives>0){
+    S.pl[o].lives=Math.max(0,S.pl[o].lives-hit);fx=esc(nm(o))+' &minus;'+hit+(S.pl[o].lives===0?', out!':'');
+  }
+  S.turn.push({m:m,n:n,fx:fx});
+  var a=alive();
+  if(a.length===1&&S.set.P>1){S.win=a[0];S.pl[a[0]].legs++;S.turn=[];}
+  else if(a.length===0){S.win=S.cur;S.turn=[];}
+  else if(me.lives===0||S.turn.length===3){endTurn();}
+  mod=1;render();
+}
+
+function settings(){
+  var s=S.set,h='';
+  function seg(key,opts){var x='<span class="seg">';for(var k=0;k<opts.length;k++){x+='<button data-k="'+key+'" data-v="'+opts[k][0]+'"'+(String(s[key])===String(opts[k][0])?' class="sel"':'')+'>'+opts[k][1]+'</button>';}return x+'</span>';}
+  h+='<label>Players '+seg('P',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7'],[8,'8']])+'</label>';
+  h+='<label>Lives '+seg('lives',[[3,'3'],[5,'5']])+'</label>';
+  h+='<label>Become Killer '+seg('become',[['dbl','Hit own double'],['three','3 hits on own']])+'</label>';
+  h+='<label>Lives taken by '+seg('how',[['dbl','Doubles only'],['any','Any hit (S1 D2 T3)']])+'</label>';
+  h+='<label>Hit own number as Killer '+seg('self',[[true,'Lose a life'],[false,'No effect']])+'</label>';
+  document.getElementById('set').innerHTML=h;
+}
+
+function render(){
+  save();settings();
+  var P=S.set.P,h='',p,k,cur=S.win>=0?S.win:S.cur;
+  var st=function(q){return 'style="--pc:var(--c'+q+');--pt:var(--t'+q+')"';};
+  if(S.win>=0){h+='<div class="win" '+st(S.win)+'><b>'+esc(nm(S.win))+' wins!</b>Last one standing with '+S.pl[S.win].lives+' li'+(S.pl[S.win].lives===1?'fe':'ves')+' left.<br><button id="leg">Next game</button></div>';}
+  h+='<div class="cards" style="grid-template-columns:repeat('+Math.min(P,4)+',minmax(0,1fr))">';
+  for(p=0;p<P;p++){
+    var pl=S.pl[p],lv='',status='';
+    for(k=0;k<S.set.lives;k++){lv+='<i'+(k<pl.lives?' class="f"':'')+'></i>';}
+    if(pl.lives===0){status='<div class="st o">Out</div>';}
+    else if(pl.killer){status='<div class="st k">KILLER</div>';}
+    else if(S.set.become==='three'&&pl.prog){status='<div class="st">'+pl.prog+'/3 to Killer</div>';}
+    else{status='<div class="st"></div>';}
+    h+='<div class="card'+(p===cur&&pl.lives>0?' on':'')+(pl.lives===0?' out':'')+'" '+st(p)+'><button class="nm" data-name="'+p+'">'+esc(nm(p))+'</button><button class="no" data-num="'+p+'" aria-label="Change number of '+esc(nm(p))+'">'+(pl.num===null?'?':pl.num)+'<small>number</small></button><div class="lives">'+lv+'</div>'+status+'</div>';
+  }
+  h+='</div>';
+  var pk=picker();
+  if(S.win<0&&pk>=0){
+    var again=(S.retry===pk);
+    h+='<div class="turn" '+st(pk)+'><span class="who">'+esc(nm(pk))+'</span><div class="hint">'+(again?'<b>Throw again.</b> A miss or a number someone already has doesn\'t count. ':'')+'Throw one dart with your <b>weak hand</b>, then tap the number it hit. That number is yours for this game.</div></div>';
+    h+='<div class="pad" '+st(pk)+'>';
+    for(k=1;k<=20;k++){var ow=owner(k);h+='<button data-pick="'+k+'"'+(ow>=0?' disabled class="own" style="--oc:var(--c'+ow+')"':'')+'>'+k+'</button>';}
+    h+='<button data-pick="0" style="grid-column:1/-1;font-size:17px">Miss or Bull: throw again</button></div>';
+  }
+  else if(S.win<0){
+    var me=S.pl[S.cur],ds='';
+    for(k=0;k<3;k++){var d=S.turn[k];ds+='<div class="dart'+(d?' f':'')+'">'+(d?label(d)+(d.fx?' &middot; '+d.fx:''):'')+'</div>';}
+    var hint=me.killer?'Killer: aim for other players\' '+(S.set.how==='dbl'?'doubles':'numbers'):(S.set.become==='dbl'?'Aim for <b>D'+me.num+'</b> to become a Killer':'Hit <b>'+me.num+'</b> '+(3-me.prog)+' more time'+((3-me.prog)===1?'':'s')+' to become a Killer');
+    h+='<div class="turn" '+st(S.cur)+'><span class="who">'+esc(nm(S.cur))+'</span><div class="darts">'+ds+'</div><div class="hint">'+hint+'</div></div>';
+    h+='<div class="pad" '+st(S.cur)+'>';
+    h+='<button class="mod'+(mod===1?' sel':'')+'" data-mod="1">Single</button><button class="mod'+(mod===2?' sel':'')+'" data-mod="2">Double</button><button class="mod'+(mod===3?' sel':'')+'" data-mod="3">Treble</button><button class="wide" data-n="0">Miss</button>';
+    for(k=1;k<=20;k++){var o=owner(k);h+='<button data-n="'+k+'"'+(o>=0?' class="own" style="--oc:var(--c'+o+')"':'')+'>'+k+'</button>';}
+    h+='<button class="wide" id="next" style="grid-column:1/-1">Next player &rsaquo;</button>';
+    h+='</div>';
+  }
+  document.getElementById('app').innerHTML=h;
+  document.getElementById('undo').disabled=!hist.length;
+}
+
+var app=document.getElementById('app');
+app.addEventListener('click',function(e){
+  var t=e.target;if(t&&t.tagName==='SMALL'){t=t.parentNode;}
+  if(!t.getAttribute){return;}
+  var pkv=t.getAttribute('data-pick');if(pkv!==null&&!t.disabled){pickNum(parseInt(pkv,10));return;}
+  var dn=t.getAttribute('data-name');
+  if(dn!==null){var q=parseInt(dn,10),v=window.prompt('Name for '+nm(q),S.pl[q].name);if(v!==null){S.pl[q].name=v.replace(/^\s+|\s+$/g,'').slice(0,20);render();}return;}
+  var dnum=t.getAttribute('data-num');
+  if(dnum!==null){var r=parseInt(dnum,10),w=window.prompt('Number for '+nm(r)+' (1 to 20)',S.pl[r].num);if(w===null){return;}w=parseInt(w,10);
+    if(isNaN(w)||w<1||w>20){window.alert('Pick a number from 1 to 20.');return;}
+    var o=owner(w);if(o>=0&&o!==r){window.alert(w+' already belongs to '+nm(o)+'.');return;}
+    push();S.pl[r].num=w;render();return;}
+  if(t.id==='next'){if(S.win>=0){return;}push();endTurn();render();return;}
+  if(t.id==='leg'){push();var first=nextAlive(S.first),s2=S.set;S=blank(s2,S.pl);S.first=first%S.set.P;S.cur=S.first;render();return;}
+  var m=t.getAttribute('data-mod');if(m){mod=parseInt(m,10);render();return;}
+  var n=t.getAttribute('data-n');if(n!==null){n=parseInt(n,10);throwDart(n===0?1:mod,n);}
+});
+document.getElementById('set').addEventListener('click',function(e){
+  var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k){return;}
+  var v=e.target.getAttribute('data-v'),ns={P:S.set.P,lives:S.set.lives,how:S.set.how,self:S.set.self,become:S.set.become};
+  ns[k]=(v==='true')?true:(v==='false')?false:(/^\d+$/.test(v)?parseInt(v,10):v);
+  if(String(ns[k])===String(S.set[k])){return;}
+  // Changing a setting starts a fresh game; Undo brings the old one back.
+  push();S=blank(ns,S.pl);render();
+});
+document.getElementById('undo').addEventListener('click',function(){if(!hist.length){return;}S=JSON.parse(hist.pop());mod=1;render();});
+document.getElementById('reset').addEventListener('click',function(){push();var keep=S.pl;for(var q=0;q<keep.length;q++){keep[q].legs=0;}S=blank(S.set,keep);render();});
+load();render();
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ padding-top:env(safe-area-inset-top,0px)}
 body{margin:0 auto;max-width:1000px;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px))}
 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nav,.seg{display:flex;justify-content:center}
-.nav{margin:0 0 8px}
+.nav{margin:0 0 8px;flex-wrap:wrap}
 .nav a,.seg button{min-height:40px;padding:0 18px;display:flex;align-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}
 .nav a:first-child,.seg button:first-child{border-radius:8px 0 0 8px}
 .nav a:last-child,.seg button:last-child{border-radius:0 8px 8px 0}
@@ -71,7 +71,7 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 </style>
 </head>
 <body>
-<nav class="nav"><a href="./">Cricket</a><a href="x01.html" class="sel">301</a><a href="up.html?to=301">0&rarr;301</a><a href="up.html?to=501">0&rarr;501</a></nav>
+<nav class="nav"><a href="./">Cricket</a><a href="x01.html" class="sel">301</a><a href="up.html?to=301">0&rarr;301</a><a href="up.html?to=501">0&rarr;501</a><a href="killer.html">Killer</a></nav>
 <div class="set" id="set"></div>
 <div id="app"></div>
 <div class="bar"><button id="undo">Undo</button><button id="reset">New game</button></div>
