@@ -38,7 +38,7 @@ h1{font-size:20px;text-align:center;margin:4px 0 10px}
 .st.closed{color:var(--on);font-weight:700}
 .st.pts{color:var(--accent);font-weight:700}
 button.reset{display:block;margin:14px auto 0;padding:10px 22px;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
-.nav{display:flex;justify-content:center;margin:0 0 8px}.nav a{min-height:40px;padding:0 18px;display:flex;align-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}.nav a:first-child{border-radius:8px 0 0 8px}.nav a:last-child{border-radius:0 8px 8px 0;border-left:0}.nav a.sel{background:var(--on);border-color:var(--on);color:var(--ink)}
+.nav{display:flex;justify-content:center;margin:0 0 8px}.nav a{min-height:40px;padding:0 18px;display:flex;align-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}.nav a:first-child{border-radius:8px 0 0 8px}.nav a:last-child{border-radius:0 8px 8px 0}.nav a+a{border-left:0}.nav a.sel{background:var(--on);border-color:var(--on);color:var(--ink)}
 .mode{display:flex;justify-content:center;margin:0 0 10px}
 .mode button{min-width:96px;min-height:40px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 .mode button:first-child{border-radius:8px 0 0 8px}.mode button:last-child{border-radius:0 8px 8px 0}.mode button+button{border-left:0}
@@ -82,7 +82,7 @@ p.note{font-size:12px;color:var(--mute);text-align:center;margin:10px 6px 0}
 </style>
 </head>
 <body>
-<nav class="nav"><a href="./" class="sel">Cricket</a><a href="x01.html">301</a></nav>
+<nav class="nav"><a href="./" class="sel">Cricket</a><a href="x01.html">301</a><a href="up.html?to=301">0&rarr;301</a><a href="up.html?to=501">0&rarr;501</a></nav>
 <h1 id="title">Cricket Darts: 3 Players</h1>
 <div class="mode" id="mode"><button data-pl="2">2 players</button><button data-pl="3">3 players</button><button data-pl="4">4 players</button></div>
 <div id="app"></div>
