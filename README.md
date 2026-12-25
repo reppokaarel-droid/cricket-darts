@@ -16,4 +16,4 @@ When you change any file, bump `VERSION` in `sw.js` so installed copies update.
 
 ## Killer
 
-`killer.html`, for 2 to 8 players. Each game starts with every player throwing one dart with their weak hand: the number it hits is theirs. The lowest number throws first. Hit your own number 5 times to become a Killer (single 1, double 2, treble 3). As a Killer, hit other players' doubles to take their lives. The last player left wins. The settings cover 3 or 5 lives, doubles-only or any-hit damage, and whether a Killer hitting their own number loses a life.
+`killer.html`, for 2 to 8 players. Each player throws one dart with their weak hand: the number it hits is theirs, and the lowest number throws first. Hits on your own number give you lives (single 1, double 2, treble 3). At 5 lives you're a Killer. A Killer's hits on another player's number take their lives away the same way. Knocked down to 0, that player is out. The last player left wins.

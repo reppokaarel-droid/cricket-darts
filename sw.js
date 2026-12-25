@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any file changes so devices pick up the update.
-var VERSION = 'cricket-v15';
+var VERSION = 'cricket-v16';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'x01.html', 'up.html', 'killer.html'];
 
 self.addEventListener('install', function (e) {
